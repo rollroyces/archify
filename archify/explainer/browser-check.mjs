@@ -194,7 +194,9 @@ export async function inspectPublicHtml(browser,{artifactPath,width=1440,height=
 export async function inspectNativeViewer(browser) {
   const parent=await browser.cdp.send('Page.getFrameTree',{},await browser.sessionPromise);
   const targets=await browser.cdp.send('Target.getTargets');
-  const target=targets.targetInfos.find(t=>t.type==='iframe'&&t.parentId===parent.frameTree.frame.id&&t.url.startsWith('about:srcdoc'));
+  // Chrome <=146 reports the owning frame only as parentFrameId; newer builds also
+  // populate parentId, which coincides with the page's main frame id.
+  const target=targets.targetInfos.find(t=>t.type==='iframe'&&(t.parentId??t.parentFrameId)===parent.frameTree.frame.id&&t.url.startsWith('about:srcdoc'));
   if(!target)return {available:false,errors:[]};
   const attached=await browser.cdp.send('Target.attachToTarget',{targetId:target.targetId,flatten:true});
   const errors=[];
